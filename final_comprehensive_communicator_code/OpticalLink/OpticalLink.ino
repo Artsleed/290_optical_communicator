@@ -94,14 +94,61 @@ static void holdLed(const Rgb &c, uint32_t ms) {
   ledHoldUntil = millis() + ms;
 }
 
-static void beep(uint16_t ms) {
-  digitalWrite(PIN_BUZZER, HIGH);
-  delay(ms);
-  digitalWrite(PIN_BUZZER, LOW);
+// Passive buzzer: needs tone() to make sound. Piezos are loudest around
+// 2-4 kHz, so the tunes sit high on purpose.
+// (On the Uno WiFi Rev2, tone() borrows timer TCB1, which also does PWM on
+//  pin 3, so keep the RGB LED off pin 3.)
+//
+// A tune is a flat list of pairs: frequency (Hz), length (ms). 0 Hz = rest.
+// (Plain uint16_t arrays on purpose: the Arduino IDE auto-generates function
+//  prototypes above any struct, so a custom type in a signature won't compile.)
+
+// Notes (Hz)
+#define N_G5  784
+#define N_FS5 740
+#define N_F5  698
+#define N_C7  2093
+#define N_E7  2637
+#define N_G7  3136
+#define N_C8  4186
+#define N_E8  5274
+
+static void playNotes(const uint16_t *song, uint8_t values) {
+  for (uint8_t i = 0; i + 1 < values; i += 2) {
+    const uint16_t hz = song[i], ms = song[i + 1];
+    if (hz) tone(PIN_BUZZER, hz, ms);
+    delay(ms + ms / 6);                          // little gap so notes don't smear
+    noTone(PIN_BUZZER);
+  }
 }
 
-static void beepOk()  { beep(120); }
-static void beepErr() { for (uint8_t i = 0; i < 3; i++) { beep(60); delay(60); } }
+static void beep(uint16_t ms) {
+  tone(PIN_BUZZER, 2700, ms);
+  delay(ms);
+  noTone(PIN_BUZZER);
+}
+
+// Message received: quick "ding-ding" up.
+static void beepOk() {
+  static const uint16_t s[] = { N_C8, 70,  0, 30,  N_E8, 140 };
+  playNotes(s, sizeof s / sizeof s[0]);
+}
+
+// Message SENT and confirmed: happy rising arpeggio, "ta-da!" (~0.6 s).
+static void beepSent() {
+  static const uint16_t s[] = {
+    N_C7, 70,  N_E7, 70,  N_G7, 70,  N_C8, 140,  0, 40,  N_G7, 70,  N_C8, 220
+  };
+  playNotes(s, sizeof s / sizeof s[0]);
+}
+
+// Something failed: sad descending "wah-wah-wahhh" (~1.4 s).
+static void beepErr() {
+  static const uint16_t s[] = {
+    N_G5, 260,  0, 60,  N_FS5, 260,  0, 60,  N_F5, 650
+  };
+  playNotes(s, sizeof s / sizeof s[0]);
+}
 
 // ------------------------------- display -----------------------------------
 
@@ -523,7 +570,7 @@ static void doSend() {
   status("SENT OK", ST77XX_BLACK, ST77XX_GREEN);
   notify("delivered");
   holdLed(LED_OK, 3000);
-  beepOk();
+  beepSent();
 }
 
 // ------------------------------- arduino -----------------------------------

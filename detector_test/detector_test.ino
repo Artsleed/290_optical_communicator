@@ -24,7 +24,7 @@
 #include <Arduino.h>
 
 const uint8_t DET_PIN = 2;            // same pin as the link sketch
-const bool DET_ACTIVE_HIGH = true;    // true if the detector output is HIGH when it sees light
+const bool DET_ACTIVE_HIGH = false;    // true if the detector output is HIGH when it sees light
 const uint32_t GAP_US = 50000;        // this much silence ends a burst
 const uint32_t EXPECT_EDGES = 384;    // what the link sketch's "burst" produces
 
