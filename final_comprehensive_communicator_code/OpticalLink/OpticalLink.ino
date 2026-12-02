@@ -396,8 +396,8 @@ static void runCommand(const char *c) {
   if (!strcmp(c, "img")) { makeTestImage(); Serial.println(F("queued test image")); }
   else if (!strcmp(c, "det")) printDetector();
   else if (!strcmp(c, "on")) {                    // steady laser, for aiming and /det tests
-    Serial.println(F("laser ON for 10 s - never look into the beam, aim it at the other detector"));
-    hal_laser(true); delay(10000); hal_laser(false);
+    Serial.println(F("laser ON for 60 s - never look into the beam, aim it at the other detector"));
+    hal_laser(true); delay(60000); hal_laser(false);
     Serial.println(F("laser off"));
   }
   else Serial.println(F("commands: /img  /det  /on   (anything else is sent as text)"));
